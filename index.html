@@ -291,14 +291,7 @@
                     placeholder="Enter your name"
                 >
 
-                <label for="warehousePin">Warehouse PIN</label>
-                <input
-                    id="warehousePin"
-                    type="password"
-                    inputmode="numeric"
-                    maxlength="12"
-                    placeholder="Enter warehouse PIN"
-                >
+
 
                 <label for="movementAmount">Quantity</label>
                 <input
@@ -605,8 +598,7 @@
             const workerName =
                 workerNameInput.value.trim();
 
-            const pin =
-                warehousePinInput.value.trim();
+
 
             if (!workerName) {
                 showMessage(
@@ -617,14 +609,7 @@
                 return;
             }
 
-            if (!pin) {
-                showMessage(
-                    "Enter the warehouse PIN.",
-                    "error"
-                );
-                warehousePinInput.focus();
-                return;
-            }
+
 
             if (!Number.isInteger(changeAmount)) {
                 showMessage(
