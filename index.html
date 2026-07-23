@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Warehouse Stock</title>
+
+    <style>
+        :root {
+            --primary: #17365d;
+            --primary-dark: #102540;
+            --positive: #267447;
+            --negative: #a33131;
+            --background: #eef2f5;
+            --panel: rgba(255, 255, 255, 0.94);
+            --text: #17202a;
+            --muted: #68737d;
+            --border: #d2d8dd;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            background:
+                linear-gradient(
+                    rgba(238, 242, 245, 0.92),
+                    rgba(238, 242, 245, 0.92)
+                ),
+                url("logo.png") center / 280px auto no-repeat fixed;
+            color: var(--text);
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+        }
+
+        .page {
+            width: 100%;
+            max-width: 540px;
+            margin: 0 auto;
+        }
+
+        .logo {
+            display: block;
+            max-width: 190px;
+            max-height: 90px;
+            margin: 4px auto 18px;
+            object-fit: contain;
+        }
+
+        .panel {
+            padding: 24px;
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            background: var(--panel);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.09);
+        }
+
+        h1 {
+            margin: 0 0 4px;
+            text-align: center;
+            font-size: 24px;
+        }
+
+        .location {
+            margin: 0 0 22px;
+            color: var(--muted);
+            text-align: center;
+        }
+
+        .code-label,
+        .quantity-label {
+            margin-bottom: 5px;
+            color: var(--muted);
+            text-align: center;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .beam-code {
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 34px;
+            font-weight: 700;
+        }
+
+        .quantity {
+            margin-bottom: 8px;
+            color: var(--primary);
+            text-align: center;
+            font-size: 72px;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .updated {
+            min-height: 20px;
+            margin-bottom: 24px;
+            color: var(--muted);
+            text-align: center;
+            font-size: 13px;
+        }
+
+        label {
+            display: block;
+            margin-top: 14px;
+            margin-bottom: 6px;
+            font-weight: 700;
+        }
+
+        input {
+            width: 100%;
+            min-height: 52px;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: white;
+            color: var(--text);
+            font-size: 18px;
+        }
+
+        .quick-buttons,
+        .action-buttons {
+            display: grid;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .quick-buttons {
+            grid-template-columns: repeat(4, 1fr);
+        }
+
+        .action-buttons {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        button {
+            min-height: 54px;
+            padding: 12px;
+            border: 0;
+            border-radius: 10px;
+            color: white;
+            font-size: 17px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+            opacity: 0.55;
+        }
+
+        .quick-add {
+            background: var(--positive);
+        }
+
+        .quick-remove {
+            background: var(--negative);
+        }
+
+        .add-button {
+            background: var(--positive);
+        }
+
+        .remove-button {
+            background: var(--negative);
+        }
+
+        .refresh-button {
+            width: 100%;
+            margin-top: 10px;
+            background: var(--primary);
+        }
+
+        .message {
+            min-height: 24px;
+            margin-top: 16px;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .message.success {
+            color: var(--positive);
+        }
+
+        .message.error {
+            color: var(--negative);
+        }
+
+        .history {
+            margin-top: 24px;
+        }
+
+        .history h2 {
+            font-size: 18px;
+        }
+
+        .transaction {
+            display: grid;
+            grid-template-columns: 64px 1fr;
+            gap: 10px;
+            padding: 12px 0;
+            border-top: 1px solid var(--border);
+        }
+
+        .transaction-change {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .transaction-change.positive {
+            color: var(--positive);
+        }
+
+        .transaction-change.negative {
+            color: var(--negative);
+        }
+
+        .transaction-details {
+            font-size: 14px;
+        }
+
+        .transaction-time {
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 420px) {
+            body {
+                padding: 12px;
+            }
+
+            .panel {
+                padding: 18px;
+            }
+
+            .quantity {
+                font-size: 62px;
+            }
+
+            .quick-buttons {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="page">
+        <img
+            class="logo"
+            src="logo.png"
+            alt="Company logo"
+            onerror="this.style.display='none'"
+        >
+
+        <section class="panel">
+            <h1>Warehouse Stock</h1>
+            <p id="location" class="location">Loading item...</p>
+
+            <div class="code-label">Beam code</div>
+            <div id="beamCode" class="beam-code">—</div>
+
+            <div class="quantity-label">Current quantity</div>
+            <div id="quantity" class="quantity">—</div>
+            <div id="updated" class="updated"></div>
+
+            <div id="controls">
+                <label for="workerName">Your name</label>
+                <input
+                    id="workerName"
+                    type="text"
+                    maxlength="50"
+                    autocomplete="name"
+                    placeholder="Enter your name"
+                >
+
+                <label for="warehousePin">Warehouse PIN</label>
+                <input
+                    id="warehousePin"
+                    type="password"
+                    inputmode="numeric"
+                    maxlength="12"
+                    placeholder="Enter warehouse PIN"
+                >
+
+                <label for="movementAmount">Quantity</label>
+                <input
+                    id="movementAmount"
+                    type="number"
+                    inputmode="numeric"
+                    min="1"
+                    max="500"
+                    value="1"
+                >
+
+                <label for="movementReason">
+                    Reason or note
+                </label>
+                <input
+                    id="movementReason"
+                    type="text"
+                    maxlength="100"
+                    placeholder="Optional"
+                >
+
+                <div class="quick-buttons">
+                    <button
+                        type="button"
+                        class="quick-remove"
+                        data-change="-5"
+                    >
+                        −5
+                    </button>
+
+                    <button
+                        type="button"
+                        class="quick-remove"
+                        data-change="-1"
+                    >
+                        −1
+                    </button>
+
+                    <button
+                        type="button"
+                        class="quick-add"
+                        data-change="1"
+                    >
+                        +1
+                    </button>
+
+                    <button
+                        type="button"
+                        class="quick-add"
+                        data-change="5"
+                    >
+                        +5
+                    </button>
+                </div>
+
+                <div class="action-buttons">
+                    <button
+                        id="removeButton"
+                        type="button"
+                        class="remove-button"
+                    >
+                        Remove stock
+                    </button>
+
+                    <button
+                        id="addButton"
+                        type="button"
+                        class="add-button"
+                    >
+                        Add stock
+                    </button>
+                </div>
+
+                <button
+                    id="refreshButton"
+                    type="button"
+                    class="refresh-button"
+                >
+                    Refresh quantity
+                </button>
+            </div>
+
+            <div
+                id="message"
+                class="message"
+                aria-live="polite"
+            ></div>
+
+            <section class="history">
+                <h2>Recent movements</h2>
+                <div id="historyList">
+                    Loading history...
+                </div>
+            </section>
+        </section>
+    </main>
+
+    <script
+        src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+    ></script>
+
+    <script>
+        const SUPABASE_URL =
+            "https://jwhtviovewzuntyvlfto.supabase.co/rest/v1/";
+
+        const SUPABASE_PUBLISHABLE_KEY =
+            "sb_publishable_qMe0EZ4Ki8D35S4_ZvLRnQ_zUdAjIrK";
+
+        const database = window.supabase.createClient(
+            SUPABASE_URL,
+            SUPABASE_PUBLISHABLE_KEY
+        );
+
+        const query = new URLSearchParams(window.location.search);
+        const itemCode = query.get("item");
+
+        const beamCodeElement =
+            document.getElementById("beamCode");
+
+        const quantityElement =
+            document.getElementById("quantity");
+
+        const locationElement =
+            document.getElementById("location");
+
+        const updatedElement =
+            document.getElementById("updated");
+
+        const workerNameInput =
+            document.getElementById("workerName");
+
+        const warehousePinInput =
+            document.getElementById("warehousePin");
+
+        const movementAmountInput =
+            document.getElementById("movementAmount");
+
+        const movementReasonInput =
+            document.getElementById("movementReason");
+
+        const messageElement =
+            document.getElementById("message");
+
+        const historyListElement =
+            document.getElementById("historyList");
+
+        const controlsElement =
+            document.getElementById("controls");
+
+        const actionButtons = [
+            ...document.querySelectorAll("button")
+        ];
+
+        function showMessage(text, type = "") {
+            messageElement.textContent = text;
+            messageElement.className =
+                `message ${type}`.trim();
+        }
+
+        function setWorking(isWorking) {
+            actionButtons.forEach((button) => {
+                button.disabled = isWorking;
+            });
+        }
+
+        function formatDate(dateText) {
+            return new Intl.DateTimeFormat(
+                "en-AU",
+                {
+                    dateStyle: "medium",
+                    timeStyle: "short"
+                }
+            ).format(new Date(dateText));
+        }
+
+        async function loadItem() {
+            showMessage("");
+
+            if (!itemCode) {
+                beamCodeElement.textContent = "No code";
+                locationElement.textContent =
+                    "The QR link does not contain an item code.";
+                quantityElement.textContent = "—";
+                controlsElement.classList.add("hidden");
+                return;
+            }
+
+            beamCodeElement.textContent = itemCode;
+
+            const { data, error } = await database
+                .from("stock_items")
+                .select(
+                    "code, description, location, quantity, updated_at"
+                )
+                .eq("code", itemCode)
+                .single();
+
+            if (error || !data) {
+                quantityElement.textContent = "—";
+                locationElement.textContent =
+                    "Beam code was not found.";
+                controlsElement.classList.add("hidden");
+                showMessage(
+                    "Check that this code exists in Supabase.",
+                    "error"
+                );
+                return;
+            }
+
+            controlsElement.classList.remove("hidden");
+
+            beamCodeElement.textContent = data.code;
+            quantityElement.textContent = data.quantity;
+
+            locationElement.textContent =
+                [data.description, data.location]
+                    .filter(Boolean)
+                    .join(" · ");
+
+            updatedElement.textContent =
+                `Last updated ${formatDate(data.updated_at)}`;
+        }
+
+        async function loadHistory() {
+            if (!itemCode) {
+                historyListElement.textContent =
+                    "No item selected.";
+                return;
+            }
+
+            const { data, error } = await database
+                .from("stock_transactions")
+                .select(
+                    "change_amount, new_quantity, worker_name, movement_reason, created_at"
+                )
+                .eq("item_code", itemCode)
+                .order("created_at", {
+                    ascending: false
+                })
+                .limit(8);
+
+            if (error) {
+                historyListElement.textContent =
+                    "Could not load movement history.";
+                return;
+            }
+
+            if (!data || data.length === 0) {
+                historyListElement.textContent =
+                    "No movements recorded yet.";
+                return;
+            }
+
+            historyListElement.innerHTML = "";
+
+            data.forEach((transaction) => {
+                const row = document.createElement("div");
+                row.className = "transaction";
+
+                const change = document.createElement("div");
+                change.className =
+                    "transaction-change " +
+                    (
+                        transaction.change_amount > 0
+                            ? "positive"
+                            : "negative"
+                    );
+
+                change.textContent =
+                    transaction.change_amount > 0
+                        ? `+${transaction.change_amount}`
+                        : transaction.change_amount;
+
+                const details = document.createElement("div");
+                details.className = "transaction-details";
+
+                const mainText = document.createElement("div");
+                mainText.textContent =
+                    `${transaction.worker_name} · ` +
+                    `New quantity: ${transaction.new_quantity}`;
+
+                const reason = document.createElement("div");
+                reason.textContent =
+                    transaction.movement_reason || "";
+
+                const time = document.createElement("div");
+                time.className = "transaction-time";
+                time.textContent =
+                    formatDate(transaction.created_at);
+
+                details.append(mainText);
+
+                if (transaction.movement_reason) {
+                    details.append(reason);
+                }
+
+                details.append(time);
+                row.append(change, details);
+                historyListElement.append(row);
+            });
+        }
+
+        async function adjustStock(changeAmount) {
+            const workerName =
+                workerNameInput.value.trim();
+
+            const pin =
+                warehousePinInput.value.trim();
+
+            if (!workerName) {
+                showMessage(
+                    "Enter your name.",
+                    "error"
+                );
+                workerNameInput.focus();
+                return;
+            }
+
+            if (!pin) {
+                showMessage(
+                    "Enter the warehouse PIN.",
+                    "error"
+                );
+                warehousePinInput.focus();
+                return;
+            }
+
+            if (!Number.isInteger(changeAmount)) {
+                showMessage(
+                    "Enter a valid whole quantity.",
+                    "error"
+                );
+                return;
+            }
+
+            if (changeAmount === 0) {
+                showMessage(
+                    "Quantity cannot be zero.",
+                    "error"
+                );
+                return;
+            }
+
+            setWorking(true);
+            showMessage("Updating stock...");
+
+            const { data, error } = await database.rpc(
+                "adjust_stock",
+                {
+                    p_item_code: itemCode,
+                    p_change_amount: changeAmount,
+                    p_worker_name: workerName,
+                    p_reason:
+                        movementReasonInput.value.trim(),
+                    p_pin: pin
+                }
+            );
+
+            setWorking(false);
+
+            if (error) {
+                showMessage(
+                    error.message ||
+                    "Stock could not be updated.",
+                    "error"
+                );
+                return;
+            }
+
+            quantityElement.textContent =
+                data.new_quantity;
+
+            warehousePinInput.value = "";
+            movementReasonInput.value = "";
+
+            showMessage(
+                `Stock updated to ${data.new_quantity}.`,
+                "success"
+            );
+
+            await Promise.all([
+                loadItem(),
+                loadHistory()
+            ]);
+        }
+
+        document
+            .querySelectorAll("[data-change]")
+            .forEach((button) => {
+                button.addEventListener("click", () => {
+                    adjustStock(
+                        Number(button.dataset.change)
+                    );
+                });
+            });
+
+        document
+            .getElementById("addButton")
+            .addEventListener("click", () => {
+                const amount =
+                    Number(movementAmountInput.value);
+
+                adjustStock(Math.abs(amount));
+            });
+
+        document
+            .getElementById("removeButton")
+            .addEventListener("click", () => {
+                const amount =
+                    Number(movementAmountInput.value);
+
+                adjustStock(-Math.abs(amount));
+            });
+
+        document
+            .getElementById("refreshButton")
+            .addEventListener("click", async () => {
+                setWorking(true);
+
+                await Promise.all([
+                    loadItem(),
+                    loadHistory()
+                ]);
+
+                setWorking(false);
+                showMessage(
+                    "Quantity refreshed.",
+                    "success"
+                );
+            });
+
+        Promise.all([
+            loadItem(),
+            loadHistory()
+        ]);
+    </script>
+</body>
+</html>
