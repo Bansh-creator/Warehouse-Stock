@@ -15,12 +15,15 @@
             --primary: #17365d;
             --primary-dark: #102540;
             --positive: #267447;
+            --positive-dark: #1d5937;
             --negative: #a33131;
+            --negative-dark: #792424;
             --background: #eef2f5;
-            --panel: rgba(255, 255, 255, 0.94);
+            --panel: rgba(255, 255, 255, 0.96);
             --text: #17202a;
-            --muted: #68737d;
-            --border: #d2d8dd;
+            --muted: #68737f;
+            --border: #d6dde3;
+            --warning: #9a6900;
         }
 
         * {
@@ -34,9 +37,9 @@
             background:
                 linear-gradient(
                     rgba(238, 242, 245, 0.92),
-                    rgba(238, 242, 245, 0.92)
+                    rgba(238, 242, 245, 0.97)
                 ),
-                url("logo.png") center / 280px auto no-repeat fixed;
+                url("logo.png") center / 380px auto no-repeat fixed;
             color: var(--text);
             font-family:
                 Arial,
@@ -73,6 +76,7 @@
         }
 
         .location {
+            min-height: 20px;
             margin: 0 0 22px;
             color: var(--muted);
             text-align: center;
@@ -130,6 +134,11 @@
             font-size: 18px;
         }
 
+        input:focus {
+            border-color: var(--primary);
+            outline: 3px solid rgba(23, 54, 93, 0.15);
+        }
+
         .quick-buttons,
         .action-buttons {
             display: grid;
@@ -154,6 +163,11 @@
             font-size: 17px;
             font-weight: 700;
             cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        button:active:not(:disabled) {
+            transform: scale(0.98);
         }
 
         button:disabled {
@@ -161,26 +175,34 @@
             opacity: 0.55;
         }
 
-        .quick-add {
-            background: var(--positive);
-        }
-
-        .quick-remove {
-            background: var(--negative);
-        }
-
+        .quick-add,
         .add-button {
             background: var(--positive);
         }
 
+        .quick-add:hover:not(:disabled),
+        .add-button:hover:not(:disabled) {
+            background: var(--positive-dark);
+        }
+
+        .quick-remove,
         .remove-button {
             background: var(--negative);
+        }
+
+        .quick-remove:hover:not(:disabled),
+        .remove-button:hover:not(:disabled) {
+            background: var(--negative-dark);
         }
 
         .refresh-button {
             width: 100%;
             margin-top: 10px;
             background: var(--primary);
+        }
+
+        .refresh-button:hover:not(:disabled) {
+            background: var(--primary-dark);
         }
 
         .message {
@@ -198,11 +220,16 @@
             color: var(--negative);
         }
 
+        .message.working {
+            color: var(--primary);
+        }
+
         .history {
             margin-top: 24px;
         }
 
         .history h2 {
+            margin-bottom: 8px;
             font-size: 18px;
         }
 
@@ -228,13 +255,25 @@
         }
 
         .transaction-details {
+            min-width: 0;
             font-size: 14px;
+            overflow-wrap: anywhere;
+        }
+
+        .transaction-reason {
+            margin-top: 3px;
         }
 
         .transaction-time {
             margin-top: 4px;
             color: var(--muted);
             font-size: 12px;
+        }
+
+        .empty-history {
+            padding: 14px 0;
+            border-top: 1px solid var(--border);
+            color: var(--muted);
         }
 
         .hidden {
@@ -257,6 +296,10 @@
             .quick-buttons {
                 grid-template-columns: repeat(2, 1fr);
             }
+
+            .action-buttons {
+                grid-template-columns: 1fr;
+            }
         }
     </style>
 </head>
@@ -266,23 +309,52 @@
         <img
             class="logo"
             src="logo.png"
-            alt="Company logo"
+            alt="Bowen Storage logo"
             onerror="this.style.display='none'"
         >
 
         <section class="panel">
             <h1>Warehouse Stock</h1>
-            <p id="location" class="location">Loading item...</p>
 
-            <div class="code-label">Beam code</div>
-            <div id="beamCode" class="beam-code">—</div>
+            <p
+                id="location"
+                class="location"
+            >
+                Loading item...
+            </p>
 
-            <div class="quantity-label">Current quantity</div>
-            <div id="quantity" class="quantity">—</div>
-            <div id="updated" class="updated"></div>
+            <div class="code-label">
+                Beam code
+            </div>
+
+            <div
+                id="beamCode"
+                class="beam-code"
+            >
+                —
+            </div>
+
+            <div class="quantity-label">
+                Current quantity
+            </div>
+
+            <div
+                id="quantity"
+                class="quantity"
+            >
+                —
+            </div>
+
+            <div
+                id="updated"
+                class="updated"
+            ></div>
 
             <div id="controls">
-                <label for="workerName">Your name</label>
+                <label for="workerName">
+                    Your name
+                </label>
+
                 <input
                     id="workerName"
                     type="text"
@@ -291,21 +363,24 @@
                     placeholder="Enter your name"
                 >
 
+                <label for="movementAmount">
+                    Quantity
+                </label>
 
-
-                <label for="movementAmount">Quantity</label>
                 <input
                     id="movementAmount"
                     type="number"
                     inputmode="numeric"
                     min="1"
-                    max="500"
+                    max="5000"
+                    step="1"
                     value="1"
                 >
 
                 <label for="movementReason">
                     Reason or note
                 </label>
+
                 <input
                     id="movementReason"
                     type="text"
@@ -382,6 +457,7 @@
 
             <section class="history">
                 <h2>Recent movements</h2>
+
                 <div id="historyList">
                     Loading history...
                 </div>
@@ -405,8 +481,11 @@
             SUPABASE_PUBLISHABLE_KEY
         );
 
-        const query = new URLSearchParams(window.location.search);
-        const itemCode = query.get("item");
+        const query =
+            new URLSearchParams(window.location.search);
+
+        const itemCode =
+            (query.get("item") || "").trim();
 
         const beamCodeElement =
             document.getElementById("beamCode");
@@ -422,9 +501,6 @@
 
         const workerNameInput =
             document.getElementById("workerName");
-
-        const warehousePinInput =
-            document.getElementById("warehousePin");
 
         const movementAmountInput =
             document.getElementById("movementAmount");
@@ -445,38 +521,83 @@
             ...document.querySelectorAll("button")
         ];
 
+        let isWorking = false;
+
         function showMessage(text, type = "") {
             messageElement.textContent = text;
+
             messageElement.className =
                 `message ${type}`.trim();
         }
 
-        function setWorking(isWorking) {
+        function setWorking(working) {
+            isWorking = working;
+
             actionButtons.forEach((button) => {
-                button.disabled = isWorking;
+                button.disabled = working;
             });
+
+            movementAmountInput.disabled = working;
+            workerNameInput.disabled = working;
+            movementReasonInput.disabled = working;
         }
 
         function formatDate(dateText) {
+            if (!dateText) {
+                return "";
+            }
+
+            const date = new Date(dateText);
+
+            if (Number.isNaN(date.getTime())) {
+                return "";
+            }
+
             return new Intl.DateTimeFormat(
                 "en-AU",
                 {
                     dateStyle: "medium",
                     timeStyle: "short"
                 }
-            ).format(new Date(dateText));
+            ).format(date);
+        }
+
+        function getMovementAmount() {
+            const amount =
+                Number(movementAmountInput.value);
+
+            if (
+                !Number.isInteger(amount) ||
+                amount <= 0
+            ) {
+                throw new Error(
+                    "Enter a valid whole quantity greater than zero."
+                );
+            }
+
+            if (amount > 5000) {
+                throw new Error(
+                    "The maximum adjustment is 5000 at one time."
+                );
+            }
+
+            return amount;
         }
 
         async function loadItem() {
-            showMessage("");
-
             if (!itemCode) {
                 beamCodeElement.textContent = "No code";
+
                 locationElement.textContent =
                     "The QR link does not contain an item code.";
+
                 quantityElement.textContent = "—";
+                updatedElement.textContent = "";
                 controlsElement.classList.add("hidden");
-                return;
+
+                throw new Error(
+                    "No beam code was included in this link."
+                );
             }
 
             beamCodeElement.textContent = itemCode;
@@ -489,36 +610,44 @@
                 .eq("code", itemCode)
                 .single();
 
-            if (error || !data) {
-                quantityElement.textContent = "—";
-                locationElement.textContent =
-                    "Beam code was not found.";
-                controlsElement.classList.add("hidden");
-                showMessage(
-                    "Check that this code exists in Supabase.",
-                    "error"
+            if (error) {
+                throw new Error(
+                    error.message ||
+                    "The beam could not be loaded."
                 );
-                return;
+            }
+
+            if (!data) {
+                throw new Error(
+                    "Beam code was not found."
+                );
             }
 
             controlsElement.classList.remove("hidden");
 
-            beamCodeElement.textContent = data.code;
-            quantityElement.textContent = data.quantity;
+            beamCodeElement.textContent =
+                data.code;
+
+            quantityElement.textContent =
+                data.quantity;
 
             locationElement.textContent =
                 [data.description, data.location]
                     .filter(Boolean)
-                    .join(" · ");
+                    .join(" · ") ||
+                "Warehouse stock item";
 
             updatedElement.textContent =
-                `Last updated ${formatDate(data.updated_at)}`;
+                data.updated_at
+                    ? `Last updated ${formatDate(data.updated_at)}`
+                    : "";
         }
 
         async function loadHistory() {
             if (!itemCode) {
-                historyListElement.textContent =
-                    "No item selected.";
+                historyListElement.innerHTML =
+                    '<div class="empty-history">No item selected.</div>';
+
                 return;
             }
 
@@ -528,30 +657,42 @@
                     "change_amount, new_quantity, worker_name, movement_reason, created_at"
                 )
                 .eq("item_code", itemCode)
-                .order("created_at", {
-                    ascending: false
-                })
+                .order(
+                    "created_at",
+                    { ascending: false }
+                )
                 .limit(8);
 
             if (error) {
-                historyListElement.textContent =
-                    "Could not load movement history.";
+                console.error(
+                    "History load failed:",
+                    error
+                );
+
+                historyListElement.innerHTML =
+                    '<div class="empty-history">Could not load movement history.</div>';
+
                 return;
             }
 
             if (!data || data.length === 0) {
-                historyListElement.textContent =
-                    "No movements recorded yet.";
+                historyListElement.innerHTML =
+                    '<div class="empty-history">No movements recorded yet.</div>';
+
                 return;
             }
 
             historyListElement.innerHTML = "";
 
             data.forEach((transaction) => {
-                const row = document.createElement("div");
+                const row =
+                    document.createElement("div");
+
                 row.className = "transaction";
 
-                const change = document.createElement("div");
+                const change =
+                    document.createElement("div");
+
                 change.className =
                     "transaction-change " +
                     (
@@ -563,162 +704,287 @@
                 change.textContent =
                     transaction.change_amount > 0
                         ? `+${transaction.change_amount}`
-                        : transaction.change_amount;
+                        : String(transaction.change_amount);
 
-                const details = document.createElement("div");
-                details.className = "transaction-details";
+                const details =
+                    document.createElement("div");
 
-                const mainText = document.createElement("div");
+                details.className =
+                    "transaction-details";
+
+                const mainText =
+                    document.createElement("div");
+
                 mainText.textContent =
-                    `${transaction.worker_name} · ` +
+                    `${transaction.worker_name || "Unknown"} · ` +
                     `New quantity: ${transaction.new_quantity}`;
-
-                const reason = document.createElement("div");
-                reason.textContent =
-                    transaction.movement_reason || "";
-
-                const time = document.createElement("div");
-                time.className = "transaction-time";
-                time.textContent =
-                    formatDate(transaction.created_at);
 
                 details.append(mainText);
 
                 if (transaction.movement_reason) {
+                    const reason =
+                        document.createElement("div");
+
+                    reason.className =
+                        "transaction-reason";
+
+                    reason.textContent =
+                        transaction.movement_reason;
+
                     details.append(reason);
                 }
 
+                const time =
+                    document.createElement("div");
+
+                time.className =
+                    "transaction-time";
+
+                time.textContent =
+                    formatDate(transaction.created_at);
+
                 details.append(time);
+
                 row.append(change, details);
                 historyListElement.append(row);
             });
         }
 
+        async function refreshPageData(
+            showSuccessMessage = false
+        ) {
+            if (isWorking) {
+                return;
+            }
+
+            setWorking(true);
+
+            if (!showSuccessMessage) {
+                showMessage(
+                    "Loading stock...",
+                    "working"
+                );
+            }
+
+            try {
+                await Promise.all([
+                    loadItem(),
+                    loadHistory()
+                ]);
+
+                if (showSuccessMessage) {
+                    showMessage(
+                        "Quantity refreshed.",
+                        "success"
+                    );
+                } else {
+                    showMessage("");
+                }
+            } catch (error) {
+                console.error(
+                    "Stock load failed:",
+                    error
+                );
+
+                quantityElement.textContent = "—";
+
+                showMessage(
+                    error.message ||
+                    "Stock information could not be loaded.",
+                    "error"
+                );
+            } finally {
+                setWorking(false);
+            }
+        }
+
         async function adjustStock(changeAmount) {
+            if (isWorking) {
+                return;
+            }
+
             const workerName =
                 workerNameInput.value.trim();
-
-
 
             if (!workerName) {
                 showMessage(
                     "Enter your name.",
                     "error"
                 );
+
                 workerNameInput.focus();
                 return;
             }
 
-
-
-            if (!Number.isInteger(changeAmount)) {
+            if (
+                !Number.isInteger(changeAmount) ||
+                changeAmount === 0
+            ) {
                 showMessage(
                     "Enter a valid whole quantity.",
                     "error"
                 );
+
                 return;
             }
 
-            if (changeAmount === 0) {
+            if (Math.abs(changeAmount) > 5000) {
                 showMessage(
-                    "Quantity cannot be zero.",
+                    "The maximum adjustment is 5000 at one time.",
                     "error"
                 );
+
                 return;
             }
 
             setWorking(true);
-            showMessage("Updating stock...");
-
-            const { data, error } = await database.rpc(
-                "adjust_stock",
-                {
-                    p_item_code: itemCode,
-                    p_change_amount: changeAmount,
-                    p_worker_name: workerName,
-                    p_reason:
-                        movementReasonInput.value.trim(),
-                    p_pin: pin
-                }
-            );
-
-            setWorking(false);
-
-            if (error) {
-                showMessage(
-                    error.message ||
-                    "Stock could not be updated.",
-                    "error"
-                );
-                return;
-            }
-
-            quantityElement.textContent =
-                data.new_quantity;
-
-            warehousePinInput.value = "";
-            movementReasonInput.value = "";
 
             showMessage(
-                `Stock updated to ${data.new_quantity}.`,
-                "success"
+                "Updating stock...",
+                "working"
             );
 
-            await Promise.all([
-                loadItem(),
-                loadHistory()
-            ]);
-        }
-
-        document
-            .querySelectorAll("[data-change]")
-            .forEach((button) => {
-                button.addEventListener("click", () => {
-                    adjustStock(
-                        Number(button.dataset.change)
+            try {
+                const { data, error } =
+                    await database.rpc(
+                        "adjust_stock",
+                        {
+                            p_item_code: itemCode,
+                            p_change_amount: changeAmount,
+                            p_worker_name: workerName,
+                            p_reason:
+                                movementReasonInput.value.trim(),
+                            p_pin: ""
+                        }
                     );
-                });
-            });
 
-        document
-            .getElementById("addButton")
-            .addEventListener("click", () => {
-                const amount =
-                    Number(movementAmountInput.value);
+                if (error) {
+                    throw new Error(
+                        error.message ||
+                        "Stock could not be updated."
+                    );
+                }
 
-                adjustStock(Math.abs(amount));
-            });
+                if (!data) {
+                    throw new Error(
+                        "The database returned no update result."
+                    );
+                }
 
-        document
-            .getElementById("removeButton")
-            .addEventListener("click", () => {
-                const amount =
-                    Number(movementAmountInput.value);
+                const newQuantity =
+                    data.new_quantity;
 
-                adjustStock(-Math.abs(amount));
-            });
+                if (
+                    newQuantity === undefined ||
+                    newQuantity === null
+                ) {
+                    throw new Error(
+                        "The database did not return the new quantity."
+                    );
+                }
 
-        document
-            .getElementById("refreshButton")
-            .addEventListener("click", async () => {
-                setWorking(true);
+                quantityElement.textContent =
+                    newQuantity;
+
+                movementReasonInput.value = "";
 
                 await Promise.all([
                     loadItem(),
                     loadHistory()
                 ]);
 
-                setWorking(false);
                 showMessage(
-                    "Quantity refreshed.",
+                    `Stock updated to ${newQuantity}.`,
                     "success"
+                );
+            } catch (error) {
+                console.error(
+                    "Stock update failed:",
+                    error
+                );
+
+                showMessage(
+                    error.message ||
+                    "Stock could not be updated.",
+                    "error"
+                );
+            } finally {
+                setWorking(false);
+            }
+        }
+
+        document
+            .querySelectorAll("[data-change]")
+            .forEach((button) => {
+                button.addEventListener(
+                    "click",
+                    () => {
+                        adjustStock(
+                            Number(button.dataset.change)
+                        );
+                    }
                 );
             });
 
-        Promise.all([
-            loadItem(),
-            loadHistory()
-        ]);
+        document
+            .getElementById("addButton")
+            .addEventListener(
+                "click",
+                () => {
+                    try {
+                        const amount =
+                            getMovementAmount();
+
+                        adjustStock(amount);
+                    } catch (error) {
+                        showMessage(
+                            error.message,
+                            "error"
+                        );
+                    }
+                }
+            );
+
+        document
+            .getElementById("removeButton")
+            .addEventListener(
+                "click",
+                () => {
+                    try {
+                        const amount =
+                            getMovementAmount();
+
+                        adjustStock(-amount);
+                    } catch (error) {
+                        showMessage(
+                            error.message,
+                            "error"
+                        );
+                    }
+                }
+            );
+
+        document
+            .getElementById("refreshButton")
+            .addEventListener(
+                "click",
+                () => {
+                    refreshPageData(true);
+                }
+            );
+
+        movementAmountInput.addEventListener(
+            "keydown",
+            (event) => {
+                if (event.key === "Enter") {
+                    document
+                        .getElementById("addButton")
+                        .click();
+                }
+            }
+        );
+
+        refreshPageData();
     </script>
 </body>
 </html>
